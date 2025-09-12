@@ -131,7 +131,40 @@ public class JogoDAO {
         }
     }
 
-    public List<Jogo> buscarPorTituloLike(String termo) throws SQLException {
+    /**
+     * @param genero
+     * @return
+     * @throws SQLException
+     */
+    public long contarConcluidosPorGenero(String genero) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM jogo WHERE genero = ? AND WHERE status = 'Concluído'";
+        try (Connection c = Conexao.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, genero);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        }
+    }
+
+    /**
+     * @param plataforma
+     * @return
+     * @throws SQLException
+     */
+    public long contarConcluidosPorPlataforma(String plataforma) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM jogo WHERE plataforma = ? AND WHERE status = 'Concluído'";
+        try (Connection c = Conexao.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, plataforma);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        }
+    }
+
+
+    public List<Jogo> buscarPorNomeLike(String termo) throws SQLException {
         String sql = "SELECT id, titulo, nota, genero FROM jogos WHERE titulo LIKE ? ORDER BY titulo";
         List<Jogo> lista = new ArrayList<>();
         try (Connection c = Conexao.getConnection();

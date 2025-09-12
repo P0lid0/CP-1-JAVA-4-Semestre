@@ -1,9 +1,9 @@
 package br.fiap.games.polido.view;
 
-import br.fiap.games.polido.dao.AlunoDAO;
-import br.edu.exemplo.db.DatabaseInitializer;
+import br.fiap.games.polido.dao.JogoDAO;
+import br.fiap.games.polido.db.CreateTable;
 import br.fiap.games.polido.model.Jogo;
-import br.fiap.games.polido.service.AlunoService;
+import br.fiap.games.polido.service.JogoService;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -11,25 +11,33 @@ import java.awt.*;
 import java.sql.SQLException;
 import java.util.List;
 
-public class AlunoView extends JFrame {
+public class JogoView extends JFrame {
 
     private JTextField txtId = new JTextField(5);
-    private JTextField txtNome = new JTextField(20);
-    private JTextField txtIdade = new JTextField(5);
-    private JComboBox<String> cbCurso = new JComboBox<>(new String[]{
-            "Computação", "Engenharia", "Direito", "Administração"
+    private JTextField txtTitulo = new JTextField(20);
+    private JTextField txtNota = new JTextField(5);
+    private JComboBox<String> cbPlataforma = new JComboBox<>(new String[]{
+            "PC", "Console", "Mobile"
     });
+    private JComboBox<String> cbGenero = new JComboBox<>(new String[]{
+            "Gore", "Luta", "Aventura", "FPS"
+    });
+    private JComboBox<String> cbStatus = new JComboBox<>(new String[]{
+            "Jogando", "Wishlist", "Concluido"
+    });
+    private JTextField txtAnoLancamento = new JTextField(5);
+    private JTextField txtSkillNeeded = new JTextField(5);
     private JTextField txtBuscar = new JTextField(15);
 
     private DefaultTableModel model = new DefaultTableModel(
             new Object[]{"ID", "Nome", "Idade", "Curso"}, 0);
     private JTable tabela = new JTable(model);
 
-    private AlunoDAO dao = new AlunoDAO();
-    private AlunoService service = new AlunoService();
+    private JogoDAO dao = new JogoDAO();
+    private JogoService service = new JogoService();
 
-    public AlunoView() {
-        super("Cadastro de Alunos - Swing + SQLite + DAO");
+    public JogoView() {
+        super("Busca de jogos - Swing + SQLite + DAO");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(800, 500);
         setLocationRelativeTo(null);
@@ -44,16 +52,16 @@ public class AlunoView extends JFrame {
         g.gridx=1; g.gridy=y; txtId.setEditable(false); form.add(txtId, g);
 
         y++;
-        g.gridx=0; g.gridy=y; form.add(new JLabel("Nome:"), g);
-        g.gridx=1; g.gridy=y; form.add(txtNome, g);
+        g.gridx=0; g.gridy=y; form.add(new JLabel("Titulo:"), g);
+        g.gridx=1; g.gridy=y; form.add(txtTitulo, g);
 
         y++;
-        g.gridx=0; g.gridy=y; form.add(new JLabel("Idade:"), g);
-        g.gridx=1; g.gridy=y; form.add(txtIdade, g);
+        g.gridx=0; g.gridy=y; form.add(new JLabel("Nota:"), g);
+        g.gridx=1; g.gridy=y; form.add(txtNota, g);
 
         y++;
-        g.gridx=0; g.gridy=y; form.add(new JLabel("Curso:"), g);
-        g.gridx=1; g.gridy=y; form.add(cbCurso, g);
+        g.gridx=0; g.gridy=y; form.add(new JLabel("Genero:"), g);
+        g.gridx=1; g.gridy=y; form.add(cbGenero, g);
 
         JPanel botoes = new JPanel();
         JButton btnNovo = new JButton("Novo");
@@ -67,7 +75,7 @@ public class AlunoView extends JFrame {
 
         JPanel busca = new JPanel();
         JButton btnBuscar = new JButton("Buscar");
-        busca.add(new JLabel("Nome:"));
+        busca.add(new JLabel("Titulo:"));
         busca.add(txtBuscar);
         busca.add(btnBuscar);
 
@@ -88,19 +96,29 @@ public class AlunoView extends JFrame {
 
     private void limpar() {
         txtId.setText("");
-        txtNome.setText("");
-        txtIdade.setText("");
-        cbCurso.setSelectedIndex(0);
-        txtNome.requestFocus();
+        txtTitulo.setText("");
+        txtNota.setText("");
+        cbGenero.setSelectedIndex(0);
+        txtTitulo.requestFocus();
+        txtSkillNeeded.setText("");
+        txtAnoLancamento.setText("");
     }
 
-    private Jogo buildFromForm() {
-        String nome = txtNome.getText();
-        int idade = Integer.parseInt(txtIdade.getText());
-        String curso = (String) cbCurso.getSelectedItem();
-        Jogo a = new Jogo(nome, idade, curso);
+    private Jogo buildFromForm() throws SQLException {
+        String titulo = txtTitulo.getText();
+        int nota = Integer.parseInt(txtNota.getText());
+        String genero = (String) cbGenero.getSelectedItem();
+        int AnoLancamento = Integer.parseInt(txtAnoLancamento.getText());
+        int skill = Integer.parseInt(txtSkillNeeded.getText());
+        String plataforma = (String) cbPlataforma.getSelectedItem();
+        String status = (String) cbStatus.getSelectedItem();
+        Jogo a = new Jogo (titulo,  genero, plataforma, status, AnoLancamento, nota, skill);
         // Regras de negócio
-        service.validarAluno(a);
+        try {
+            service.validarJogo(a);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         return a;
     }
 
@@ -108,10 +126,10 @@ public class AlunoView extends JFrame {
         try {
             Jogo a = buildFromForm();
             dao.criar(a);
-            String email = service.gerarEmailInstitucional(a);
-            double mensalidade = service.calcularMensalidade(1000.0, a);
+            String nick = service.gerarNickName(a);
+            double preco= service.calcularPreco(100.0, a);
             JOptionPane.showMessageDialog(this,
-                    "Aluno salvo! Email: " + email + " | Mensalidade: R$ " + String.format("%.2f", mensalidade) +
+                    "Jogo salvo! Nick: " + nick + " | Preço: R$ " + String.format("%.2f", preco) +
                             " | Perfil: " + service.classificarIdade(a));
             carregarTabela();
             limpar();
@@ -162,7 +180,7 @@ public class AlunoView extends JFrame {
 
     private void carregarTabela() {
         try {
-            DatabaseInitializer.ensureCreated();
+            CreateTable.ensureCreated();
             List<Jogo> lista = dao.listarTodos();
             preencherTabela(lista);
         } catch (SQLException ex) {
@@ -172,17 +190,22 @@ public class AlunoView extends JFrame {
 
     private void preencherTabela(List<Jogo> lista) {
         model.setRowCount(0);
-        for (Jogo a : lista) {
-            model.addRow(new Object[]{ a.getId(), a.getNome(), a.getIdade(), a.getCurso() });
+        for (Jogo j : lista) {
+            model.addRow(new Object[] { j.getId(), j.getTitulo(), j.getGenero(), j.getPlataforma(), j.getStatus(),
+                    j.getNota(), j.getAnoLancamento(), j.getSkill_needed() });
         }
         // clique para editar
         tabela.getSelectionModel().addListSelectionListener(e -> {
             int i = tabela.getSelectedRow();
             if (i >= 0) {
                 txtId.setText(model.getValueAt(i, 0).toString());
-                txtNome.setText(model.getValueAt(i, 1).toString());
-                txtIdade.setText(model.getValueAt(i, 2).toString());
-                cbCurso.setSelectedItem(model.getValueAt(i, 3).toString());
+                txtTitulo.setText(model.getValueAt(i, 1).toString());
+                cbGenero.setSelectedItem(model.getValueAt(i, 2).toString());
+                cbPlataforma.setSelectedItem(model.getValueAt(i, 3).toString());
+                cbStatus.setSelectedItem(model.getValueAt(i, 4).toString());
+                txtNota.setText(model.getValueAt(i, 5).toString());
+                txtAnoLancamento.setText(model.getValueAt(i, 6).toString());
+                txtSkillNeeded.setText(model.getValueAt(i, 7).toString());
             }
         });
     }
@@ -190,11 +213,11 @@ public class AlunoView extends JFrame {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             try {
-                DatabaseInitializer.ensureCreated();
+                CreateTable.ensureCreated();
             } catch (SQLException e) {
                 JOptionPane.showMessageDialog(null, "Falha ao inicializar banco: " + e.getMessage());
             }
-            new AlunoView().setVisible(true);
+            new JogoView().setVisible(true);
         });
     }
 }
